@@ -2,10 +2,11 @@
 import Base from '../layouts/Base.astro';
 import Card from '../components/Card.astro';
 import { site, href } from '../site';
-import { getWriteups, getPages, SECTIONS, sectionOf } from '../writeups';
+import { getWriteups, getPages, getEvents, SECTIONS, sectionOf } from '../writeups';
 
 const writeups = await getWriteups();
 const pages = (await getPages()).filter((p) => p.data.nav);
+const events = await getEvents();
 const dirs = SECTIONS.map((s) => ({
   ...s,
   count: writeups.filter((e) => sectionOf(e) === s.id).length,
@@ -30,6 +31,12 @@ const featured = writeups.filter((e) => sectionOf(e) === 'machines').slice(0, 3)
         </a>
       ))
     }
+    <a href={href('/events/')}>
+      <span class="path">events/</span>
+      <span class="name">Events</span>
+      <span class="blurb">CTF competitions: how it went, and the writeups.</span>
+      <span class="n">{events.length}</span>
+    </a>
     {
       pages.map((p) => (
         <a href={href(`/${p.id}/`)}>

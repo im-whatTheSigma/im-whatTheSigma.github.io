@@ -17,6 +17,7 @@ const { title, description = site.intro } = Astro.props;
 const pageTitle = title ? `${title} · ${site.handle}` : site.handle;
 const path = Astro.url.pathname;
 const inWriteups = path.includes('/writeups/');
+const inEvents = path.includes('/events/');
 const pages = (await getPages()).filter((p) => p.data.nav);
 ---
 
@@ -36,6 +37,7 @@ const pages = (await getPages()).filter((p) => p.data.nav);
       <a class="handle" href={href('/')}>{site.handle}</a>
       <nav aria-label="Main">
         <a href={href('/writeups/')} aria-current={inWriteups ? 'page' : undefined}>Writeups</a>
+        <a href={href('/events/')} aria-current={inEvents ? 'page' : undefined}>Events</a>
         {
           pages.map((p) => (
             <a href={href(`/${p.id}/`)} aria-current={path.endsWith(`/${p.id}/`) ? 'page' : undefined}>

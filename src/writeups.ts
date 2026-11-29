@@ -6,7 +6,6 @@ export const SECTIONS = [
   { id: 'machines', title: 'Machines', blurb: 'Full boxes, user to root.' },
   { id: 'sherlocks', title: 'Sherlocks', blurb: 'Blue-team investigations, question by question.' },
   { id: 'challenges', title: 'Challenges', blurb: 'Single-flag CTF challenges by category.' },
-  { id: 'events', title: 'Events', blurb: 'CTF competitions: writeups and how it went.' },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];
@@ -25,19 +24,16 @@ const CATEGORY_ORDER = Object.keys(CATEGORY_NAMES);
 
 export const sectionOf = (e: Writeup) => e.id.split('/')[0] as SectionId;
 
-/** events/golden-shield-2026/ezerb → "golden-shield-2026"; undefined elsewhere */
-export const eventOf = (e: Writeup) => (sectionOf(e) === 'events' ? e.id.split('/')[1] : undefined);
-
 /** challenges/pwn/foo → "pwn"; undefined for machines and sherlocks */
 export const categoryOf = (e: Writeup) => (sectionOf(e) === 'challenges' ? e.id.split('/')[1] : undefined);
 
 export const categoryName = (c: string) => CATEGORY_NAMES[c] ?? c.charAt(0).toUpperCase() + c.slice(1);
 
 /** The small label line above a title: HTB, Season 12, Linux, Medium */
-export function labels(e: Writeup): string[] {
+export function labels(e: Writeup | EventPost): string[] {
   const { platform, season, os, difficulty, category, status } = e.data;
-  const section = sectionOf(e);
-  const cat = categoryOf(e);
+  const section = sectionOf(e as Writeup);
+  const cat = categoryOf(e as Writeup);
   return [
     platform,
     section === 'sherlocks' ? 'Sherlock' : undefined,
@@ -56,8 +52,6 @@ const diffRank = (e: Writeup) => {
 };
 
 function compare(a: Writeup, b: Writeup) {
-  // within one event: the reflections post first, then the order set on each writeup
-  if (eventOf(a) && eventOf(a) === eventOf(b)) return a.data.order - b.data.order;
   // dated posts first, newest on top
   const da = a.data.date?.valueOf() ?? 0;
   const db = b.data.date?.valueOf() ?? 0;
@@ -97,14 +91,24 @@ export function byCategory(entries: Writeup[]): Group[] {
   }));
 }
 
-/** Events grouped by competition; the group is titled by the event's overview post. */
-export function byEvent(entries: Writeup[]): Group[] {
-  const ids = [...new Set(entries.map((e) => eventOf(e) ?? 'other'))];
-  return ids.map((id) => {
-    const list = entries.filter((e) => (eventOf(e) ?? 'other') === id);
-    const overview = list.find((e) => e.id.split('/').length === 2);
-    return { id, title: overview?.data.platform ?? overview?.data.title ?? id, entries: list };
-  });
+export type EventPost = CollectionEntry<'events'>;
+
+/** All published event posts (drafts only in `npm run dev`). */
+async function allEventPosts() {
+  return getCollection('events', ({ data }) => import.meta.env.DEV || !data.draft);
+}
+
+/** One entry per competition (its reflections post), newest first. */
+export async function getEvents() {
+  const all = await allEventPosts();
+  return all
+    .filter((e) => !e.id.includes('/'))
+    .sort((a, b) => (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0));
+}
+
+/** Every event post: competitions and the writeups inside them. */
+export async function getEventPosts() {
+  return allEventPosts();
 }
 
 export async function getPages() {

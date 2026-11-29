@@ -1,0 +1,24 @@
+---
+// /events/<event>/            the competition's own post (reflections + list of writeups)
+// /events/<event>/<writeup>/  a writeup that belongs to that competition
+import Post from '../../components/Post.astro';
+import { href } from '../../site';
+import { getEventPosts } from '../../writeups';
+
+export async function getStaticPaths() {
+  const posts = await getEventPosts();
+  return posts.map((entry) => {
+    const eventId = entry.id.split('/')[0];
+    const parent = posts.find((p) => p.id === eventId);
+    return { params: { slug: entry.id }, props: { entry, parent } };
+  });
+}
+
+const { entry, parent } = Astro.props;
+const isEvent = !entry.id.includes('/');
+const back = isEvent
+  ? { href: href('/events/'), label: 'All events' }
+  : { href: href(`/events/${entry.id.split('/')[0]}/`), label: parent?.data.platform ?? parent?.data.title ?? 'Back to the event' };
+---
+
+<Post entry={entry} back={back} />

@@ -1,0 +1,26 @@
+---
+// One card per competition; its writeups live inside the event's own page.
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import { getEvents } from '../../writeups';
+
+const events = await getEvents();
+---
+
+<Base title="Events" description="CTF competitions: how it went, and the writeups.">
+  <header class="index-head">
+    <h1>Events</h1>
+  </header>
+
+  {
+    events.length > 0 ? (
+      <ul class="cards">
+        {events.map((entry) => (
+          <Card entry={entry} base="/events/" />
+        ))}
+      </ul>
+    ) : (
+      <p class="empty">ls: events/: nothing here yet</p>
+    )
+  }
+</Base>

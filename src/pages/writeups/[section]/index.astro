@@ -2,7 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import Listing from '../../../components/Listing.astro';
 import { href } from '../../../site';
-import { getWriteups, byCategory, byEvent, SECTIONS } from '../../../writeups';
+import { getWriteups, byCategory, SECTIONS } from '../../../writeups';
 
 export function getStaticPaths() {
   return SECTIONS.map((section) => ({ params: { section: section.id }, props: { section } }));
@@ -11,11 +11,7 @@ export function getStaticPaths() {
 const { section } = Astro.props;
 const entries = await getWriteups(section.id);
 const groups =
-  section.id === 'challenges'
-    ? byCategory(entries)
-    : section.id === 'events'
-      ? byEvent(entries)
-      : [{ id: section.id, title: section.title, entries }];
+  section.id === 'challenges' ? byCategory(entries) : [{ id: section.id, title: section.title, entries }];
 ---
 
 <Base title={section.title} description={section.blurb}>
