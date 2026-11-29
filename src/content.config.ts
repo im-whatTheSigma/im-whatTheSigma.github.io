@@ -19,6 +19,8 @@ const writeups = defineCollection({
     difficulty: z.string().optional(), // Very Easy, Easy, Medium, Hard, Insane
     tags: z.array(z.string()).default([]),
     summary: z.string().optional(),
+    category: z.string().optional(), // events: Web, Pwn, … (challenges use their folder instead)
+    status: z.string().optional(), // events: Solved / Partial / Unsolved
     order: z.number().default(0), // position inside the original HackMD note
     draft: z.boolean().default(false),
   }),

@@ -4,3 +4,9 @@ dist/
 .env
 .DS_Store
 .claude/settings.local.json
+
+# local archives (e.g. competition dumps) are never published
+*.tar
+*.tar.gz
+*.tgz
+*.zip
