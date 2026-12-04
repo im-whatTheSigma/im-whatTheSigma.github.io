@@ -1,0 +1,172 @@
+---
+// Turns a long page into an Obsidian-style collapsible tree.
+// h2 → top-level note, h3 → sub-note, a paragraph that is only bold text → a small block.
+// Builds the explorer sidebar from the same structure. Without JS the page stays readable as-is.
+---
+
+<script>
+  const prose = document.querySelector<HTMLElement>('.prose.tree');
+  const nav = document.querySelector<HTMLElement>('.tree-nav nav');
+
+  type Node = { level: number; id: string; title: string; el: HTMLDetailsElement; body: HTMLElement; children: Node[] };
+
+  const slug = (s: string) =>
+    s.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+
+  function makeNode(level: number, heading: HTMLElement, title: string, id: string): Node {
+    const el = document.createElement('details');
+    el.className = `node l${level}`;
+    const summary = document.createElement('summary');
+    summary.append(heading);
+    const body = document.createElement('div');
+    body.className = 'node-body';
+    el.append(summary, body);
+    return { level, id, title, el, body, children: [] };
+  }
+
+  if (prose && nav) {
+    const roots: Node[] = [];
+    const stack: Node[] = []; // current path, deepest last
+    const intro = document.createElement('div');
+    intro.className = 'tree-intro';
+
+    for (const child of [...prose.children] as HTMLElement[]) {
+      let level = 0;
+      if (child.tagName === 'H2') level = 1;
+      else if (child.tagName === 'H3') level = 2;
+      else if (
+        child.tagName === 'P' &&
+        child.children.length === 1 &&
+        child.firstElementChild?.tagName === 'STRONG' &&
+        child.textContent?.trim() === child.firstElementChild.textContent?.trim() &&
+        stack.length > 0
+      )
+        level = 3;
+
+      if (level) {
+        const title = child.textContent?.trim() ?? '';
+        let heading: HTMLElement = child;
+        if (level === 3) {
+          // promote the bold paragraph to a small heading so it reads as a block title
+          heading = document.createElement('h4');
+          heading.textContent = title;
+        }
+        const id = child.id || `n-${slug(title)}`;
+        heading.id = id;
+        const node = makeNode(level, heading, title, id);
+        while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
+        const parent = stack[stack.length - 1];
+        (parent ? parent.children : roots).push(node);
+        (parent ? parent.body : prose).append(node.el);
+        stack.push(node);
+        if (level === 3) child.remove();
+      } else if (stack.length) {
+        stack[stack.length - 1].body.append(child);
+      } else {
+        intro.append(child);
+      }
+    }
+    prose.prepend(intro);
+
+    // ---------- explorer sidebar ----------
+    const byId = new Map<string, Node>();
+    const parents = new Map<Node, Node | undefined>();
+    function list(nodes: Node[], parent?: Node): HTMLUListElement {
+      const ul = document.createElement('ul');
+      for (const n of nodes) {
+        byId.set(n.id, n);
+        parents.set(n, parent);
+        const li = document.createElement('li');
+        const row = document.createElement('div');
+        row.className = 'row';
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'twisty';
+        toggle.setAttribute('aria-label', `Expand ${n.title}`);
+        toggle.setAttribute('aria-expanded', 'false');
+        if (!n.children.length) toggle.classList.add('leaf');
+        const link = document.createElement('a');
+        link.href = `#${n.id}`;
+        link.textContent = n.title;
+        row.append(toggle, link);
+        li.append(row);
+        if (n.children.length) {
+          const sub = list(n.children, n);
+          sub.hidden = true;
+          li.append(sub);
+          toggle.addEventListener('click', () => {
+            sub.hidden = !sub.hidden;
+            toggle.setAttribute('aria-expanded', String(!sub.hidden));
+          });
+        }
+        ul.append(li);
+      }
+      return ul;
+    }
+    nav.append(list(roots));
+
+    // open a note and every fold above it, in the page and in the explorer
+    function reveal(id: string, scroll = true) {
+      const n = byId.get(id);
+      if (!n) return;
+      for (let p: Node | undefined = n; p; p = parents.get(p)) {
+        p.el.open = true;
+        const twisty = nav!.querySelector<HTMLElement>(`a[href="#${CSS.escape(p.id)}"]`)?.previousElementSibling;
+        const sub = twisty?.parentElement?.nextElementSibling as HTMLElement | null;
+        if (sub && p !== n) {
+          sub.hidden = false;
+          twisty!.setAttribute('aria-expanded', 'true');
+        }
+      }
+      if (scroll) n.el.scrollIntoView({ block: 'start' });
+      // mark the note itself (not the parent whose toggle event fires last) as current
+      setTimeout(() => {
+        nav!.querySelectorAll('a.current').forEach((x) => x.classList.remove('current'));
+        nav!.querySelector(`a[href="#${CSS.escape(n.id)}"]`)?.classList.add('current');
+      }, 50);
+    }
+
+    nav.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest('a');
+      if (!a) return;
+      e.preventDefault();
+      const id = a.getAttribute('href')!.slice(1);
+      history.replaceState(null, '', `#${id}`);
+      reveal(id);
+      nav.closest('details.tree-mobile')?.removeAttribute('open'); // close the phone contents box
+    });
+
+    // in-page links to a section (e.g. "see the next section") open it too
+    prose.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest('a[href^="#"]');
+      if (!a) return;
+      const id = a.getAttribute('href')!.slice(1);
+      if (byId.has(id)) {
+        e.preventDefault();
+        history.replaceState(null, '', `#${id}`);
+        reveal(id);
+      }
+    });
+
+    // keep the explorer's "current" marker in step with the open note
+    prose.addEventListener('toggle', (e) => {
+      const d = e.target as HTMLDetailsElement;
+      const id = d.querySelector(':scope > summary > [id]')?.id;
+      if (!id) return;
+      nav.querySelectorAll('a.current').forEach((x) => x.classList.remove('current'));
+      if (d.open) nav.querySelector(`a[href="#${CSS.escape(id)}"]`)?.classList.add('current');
+    }, true);
+
+    document.querySelectorAll<HTMLButtonElement>('[data-tree]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const open = btn.dataset.tree === 'expand';
+        prose.querySelectorAll('details.node').forEach((d) => ((d as HTMLDetailsElement).open = open));
+        nav.querySelectorAll<HTMLElement>('ul ul').forEach((u) => (u.hidden = !open));
+        nav.querySelectorAll('.twisty:not(.leaf)').forEach((t) => t.setAttribute('aria-expanded', String(open)));
+      }),
+    );
+
+    if (location.hash) reveal(decodeURIComponent(location.hash.slice(1)));
+    document.documentElement.classList.add('tree-ready');
+  }
+</script>

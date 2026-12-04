@@ -1,8 +1,10 @@
 ---
 // Renders every file in src/content/pages/ (about.md → /about/).
+// Pages with `tree: true` get the collapsible note tree and an explorer sidebar.
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import CopyCode from '../components/CopyCode.astro';
+import TreeNotes from '../components/TreeNotes.astro';
 import { getPages } from '../writeups';
 
 export async function getStaticPaths() {
@@ -12,17 +14,41 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
+const tree = entry.data.tree;
 ---
 
 <Base title={entry.data.title} description={entry.data.description}>
-  <article>
+  <article class:list={[{ 'tree-page': tree }]}>
     <header class="post-head">
       <h1>{entry.data.title}</h1>
       {entry.data.description && <p class="summary">{entry.data.description}</p>}
     </header>
-    <div class="prose page">
-      <Content />
-    </div>
+    {
+      tree ? (
+        <div class="tree-layout">
+          <aside class="tree-side">
+            <details class="tree-mobile" open>
+              <summary>Contents</summary>
+              <div class="tree-tools">
+                <button type="button" data-tree="expand">Expand all</button>
+                <button type="button" data-tree="collapse">Collapse all</button>
+              </div>
+              <div class="tree-nav">
+                <nav aria-label="Page contents" />
+              </div>
+            </details>
+          </aside>
+          <div class="prose page tree">
+            <Content />
+          </div>
+        </div>
+      ) : (
+        <div class="prose page">
+          <Content />
+        </div>
+      )
+    }
   </article>
   <CopyCode />
+  {tree && <TreeNotes />}
 </Base>

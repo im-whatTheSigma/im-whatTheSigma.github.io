@@ -2,23 +2,10 @@
 title: "Cheatsheets"
 description: "My pentest flow from recon to root, plus Active Directory, built from my own writeups. For OSCP / CPTS-style exams."
 order: 2
+tree: true
 ---
 
 > **How to use this.** Work top to bottom, the way you'd work a box. Each step starts with the questions to ask yourself; the commands answer them. *Seen in* links go to the writeup where I actually used it. Set the variables once (below) and every command copies and runs as-is.
-
-## Map
-
-- **[Set up](#set-up)** · variables, `/etc/hosts`
-- **[1 · Recon](#recon)** · what is open?
-- **[2 · Enumeration](#enumeration)** · what is each service hiding?
-  - [Web](#web) · [SMB](#smb) · [NFS](#nfs) · [LDAP](#ldap) · [Databases](#databases) · [Other ports](#other-ports)
-- **[3 · Vulns and CVEs](#vulns-and-cves)** · is there a known bug for this version?
-- **[4 · Foothold](#foothold)** · catch a shell, make it usable, move files
-- **[5 · Lateral movement](#lateral-movement)** · loot creds, reuse them, reach internal services
-- **[6 · Privesc: Linux](#privesc-linux)** · **[Privesc: Windows](#privesc-windows)**
-- **[7 · Active Directory](#active-directory)** · a domain is its own path
-  - [No credentials](#ad-no-credentials) · [One user](#ad-one-user) · [BloodHound and ACLs](#ad-bloodhound-and-acls) · [RBCD](#ad-rbcd) · [Dump and move](#ad-dump-and-move) · [Gotchas](#ad-gotchas)
-- **[When stuck](#when-stuck)**
 
 ## Set up
 

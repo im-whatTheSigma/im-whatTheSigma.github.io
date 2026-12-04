@@ -43,6 +43,7 @@ const pages = defineCollection({
     title: z.string(),
     description: z.string().optional(),
     nav: z.boolean().default(true), // show in the top navigation
+    tree: z.boolean().default(false), // render sections as a collapsible tree with an explorer sidebar
     order: z.number().default(0),
     draft: z.boolean().default(false),
   }),
