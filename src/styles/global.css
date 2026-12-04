@@ -9,8 +9,9 @@
   --signal: #12703a; /* the one accent: links, focus, marks */
   --phosphor: #a9d8b4; /* text on ink plates and code */
   --phosphor-dim: #6f8273;
-  --code-bg: #efebe1; /* code plates: a shade under the paper, not a black slab */
-  --code-line: #e2ddcf;
+  --code-bg: #1e1e1e; /* VS Code Dark+ editor background */
+  --code-bar: #252526; /* VS Code's tab strip */
+  --code-text: #d4d4d4;
   --radius: 10px;
 
   --display: 'Courier Prime', 'Courier New', Courier, monospace;
@@ -471,14 +472,13 @@ main {
   margin: 0;
   padding: var(--s4) var(--s5);
   overflow-x: auto;
-  border: 1px solid var(--code-line);
   border-radius: var(--radius);
   background: var(--code-bg) !important;
-  color: #3f443e !important; /* plain output (nmap etc.) in soft ink, not pure black */
+  color: var(--code-text) !important; /* plain output (nmap etc.) */
   font: 400 0.8125rem / 1.7 var(--mono);
   tab-size: 4;
   scrollbar-width: thin;
-  scrollbar-color: #cfc9ba transparent;
+  scrollbar-color: #4a4a4a transparent;
 }
 .prose pre:focus-visible {
   outline-offset: 2px;
@@ -659,43 +659,69 @@ main {
   color: var(--signal);
 }
 
-/* code block wrapper + copy button (added by script on writeup pages) */
+/* code block as a Carbon-style window: title bar with three dots, language and copy */
 .code {
   position: relative;
   /* break out of the text column a little so long commands breathe */
   margin-inline: calc(-1 * min(var(--s5), var(--gutter)));
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  /* a soft lift instead of a hard edge against the paper */
+  box-shadow: 0 1px 2px rgba(27, 32, 27, 0.08), 0 8px 24px -6px rgba(27, 32, 27, 0.28);
+}
+.code pre {
+  border-radius: 0;
+  padding-top: var(--s3);
+}
+.code-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 2.1rem;
+  padding: 0 var(--s2) 0 var(--s4);
+  background: var(--code-bar);
+  color: #8b8b8b;
+  font: 400 0.75rem var(--mono);
+  user-select: none;
+}
+.code-bar .dots {
+  display: flex;
+  gap: 7px;
+}
+.code-bar .dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5f56;
+}
+.code-bar .dots i:nth-child(2) {
+  background: #ffbd2e;
+}
+.code-bar .dots i:nth-child(3) {
+  background: #27c93f;
+}
+.code-bar .lang {
+  flex: 1;
 }
 .prose > pre {
   margin-bottom: var(--s5);
 }
 .copy {
-  position: absolute;
-  top: var(--s2);
-  right: var(--s2);
-  padding: 0.2rem 0.55rem;
-  border: 1px solid var(--code-line);
+  padding: 0.15rem 0.55rem;
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: var(--paper);
-  color: var(--muted);
+  background: transparent;
+  color: #8b8b8b;
   font: 500 0.75rem var(--mono);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
-.code:hover .copy,
+.copy:hover,
 .copy:focus-visible {
-  opacity: 1;
+  color: var(--code-text);
+  border-color: #3c3c3c;
 }
-.copy:hover {
-  color: var(--signal);
-  border-color: var(--rule);
-}
-@media (hover: none) {
-  .copy {
-    opacity: 1;
-  }
-}
-
 /* ---------- section navigation ---------- */
 
 .index-head .cats {

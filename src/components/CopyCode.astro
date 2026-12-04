@@ -1,14 +1,33 @@
 ---
-// Adds a copy button to every code block inside .prose (and makes wide blocks keyboard-scrollable).
+// Frames every code block inside .prose as a small Carbon-style window:
+// a title bar with three dots, the language, and a copy button.
+// Wide blocks also become keyboard-scrollable.
 ---
 
 <script>
-  // Every code block gets a copy button; wide ones become keyboard-scrollable.
+  const NAMES: Record<string, string> = {
+    sh: 'bash', shell: 'bash', shellscript: 'bash', zsh: 'bash', console: 'bash',
+    py: 'python', js: 'javascript', ts: 'typescript', ps1: 'powershell', plaintext: 'text', txt: 'text',
+  };
+
   for (const pre of document.querySelectorAll<HTMLElement>('.prose pre')) {
     const wrap = document.createElement('div');
     wrap.className = 'code';
     pre.replaceWith(wrap);
-    wrap.append(pre);
+
+    const bar = document.createElement('div');
+    bar.className = 'code-bar';
+    const dots = document.createElement('span');
+    dots.className = 'dots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+    const lang = document.createElement('span');
+    lang.className = 'lang';
+    const raw = (pre.dataset.language || '').toLowerCase();
+    lang.textContent = NAMES[raw] ?? raw;
+    bar.append(dots, lang);
+
+    wrap.append(bar, pre);
     if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0;
 
     if (!navigator.clipboard) continue;
@@ -22,6 +41,6 @@
       btn.textContent = 'copied';
       setTimeout(() => (btn.textContent = 'copy'), 1200);
     });
-    wrap.append(btn);
+    bar.append(btn);
   }
 </script>
