@@ -1,0 +1,6 @@
+{
+  "machines/management": {
+    "publish": false,
+    "summary": "OpenAM 16.0.5 on sso.management.htb falls to a pre-auth RCE (CVE-2026-33439) for a reverse shell. Lateral movement and root not written yet."
+  }
+}
