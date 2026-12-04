@@ -1,0 +1,27 @@
+---
+// Adds a copy button to every code block inside .prose (and makes wide blocks keyboard-scrollable).
+---
+
+<script>
+  // Every code block gets a copy button; wide ones become keyboard-scrollable.
+  for (const pre of document.querySelectorAll<HTMLElement>('.prose pre')) {
+    const wrap = document.createElement('div');
+    wrap.className = 'code';
+    pre.replaceWith(wrap);
+    wrap.append(pre);
+    if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0;
+
+    if (!navigator.clipboard) continue;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy';
+    btn.textContent = 'copy';
+    btn.setAttribute('aria-label', 'Copy code');
+    btn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ''));
+      btn.textContent = 'copied';
+      setTimeout(() => (btn.textContent = 'copy'), 1200);
+    });
+    wrap.append(btn);
+  }
+</script>

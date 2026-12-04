@@ -2,6 +2,7 @@
 // Shared layout for a single post: writeups, events and the writeups inside events.
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import CopyCode from './CopyCode.astro';
 import { isoDate } from '../site';
 import { labels, type Writeup, type EventPost } from '../writeups';
 
@@ -47,28 +48,5 @@ const dump = bytes.map((b) => b.toString(16).padStart(2, '0')).join(' ');
     }
     <a class="back" href={back.href}>&larr; {back.label}</a>
   </article>
+  <CopyCode />
 </Base>
-
-<script>
-  // Every code block gets a copy button; wide ones become keyboard-scrollable.
-  for (const pre of document.querySelectorAll<HTMLElement>('.prose pre')) {
-    const wrap = document.createElement('div');
-    wrap.className = 'code';
-    pre.replaceWith(wrap);
-    wrap.append(pre);
-    if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0;
-
-    if (!navigator.clipboard) continue;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'copy';
-    btn.textContent = 'copy';
-    btn.setAttribute('aria-label', 'Copy code');
-    btn.addEventListener('click', async () => {
-      await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ''));
-      btn.textContent = 'copied';
-      setTimeout(() => (btn.textContent = 'copy'), 1200);
-    });
-    wrap.append(btn);
-  }
-</script>
