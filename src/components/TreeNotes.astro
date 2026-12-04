@@ -167,6 +167,8 @@
     );
 
     if (location.hash) reveal(decodeURIComponent(location.hash.slice(1)));
+    // a link from elsewhere on the site (or the back button) that only changes the hash
+    window.addEventListener('hashchange', () => reveal(decodeURIComponent(location.hash.slice(1))));
     document.documentElement.classList.add('tree-ready');
   }
 </script>

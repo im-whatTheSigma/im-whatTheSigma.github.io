@@ -9,6 +9,9 @@
   --signal: #12703a; /* the one accent: links, focus, marks */
   --phosphor: #a9d8b4; /* text on ink plates and code */
   --phosphor-dim: #6f8273;
+  --code-bg: #efebe1; /* code plates: a shade under the paper, not a black slab */
+  --code-line: #e2ddcf;
+  --radius: 10px;
 
   --display: 'Courier Prime', 'Courier New', Courier, monospace;
   --text: 'Source Serif 4 Variable', Georgia, serif;
@@ -458,7 +461,8 @@ main {
 
 .prose :not(pre) > code {
   padding: 0.1em 0.35em;
-  background: #e9e5d9;
+  border-radius: 4px;
+  background: #ebe6da;
   font: 400 0.84em var(--mono);
   overflow-wrap: anywhere;
 }
@@ -467,15 +471,17 @@ main {
   margin: 0;
   padding: var(--s4) var(--s5);
   overflow-x: auto;
-  background: var(--ink) !important;
-  color: var(--phosphor);
-  font: 400 0.8125rem / 1.6 var(--mono);
+  border: 1px solid var(--code-line);
+  border-radius: var(--radius);
+  background: var(--code-bg) !important;
+  color: #3f443e !important; /* plain output (nmap etc.) in soft ink, not pure black */
+  font: 400 0.8125rem / 1.7 var(--mono);
   tab-size: 4;
   scrollbar-width: thin;
-  scrollbar-color: var(--phosphor-dim) var(--ink);
+  scrollbar-color: #cfc9ba transparent;
 }
 .prose pre:focus-visible {
-  outline-offset: 0;
+  outline-offset: 2px;
 }
 .prose pre code {
   font: inherit;
@@ -487,6 +493,7 @@ main {
   height: auto;
   margin-block: var(--s4);
   border: 1px solid var(--rule);
+  border-radius: 6px;
   background: #ebe7dd; /* tinted placeholder while a lazy screenshot loads */
 }
 
@@ -545,6 +552,10 @@ main {
 .prose li .note,
 .prose li details {
   margin-block: var(--s4);
+}
+/* inside a bullet there is no room to break out: keep the whole rounded plate visible */
+.prose li .code {
+  margin-inline: 0;
 }
 .prose .code + .code {
   margin-top: var(--s4);
@@ -659,24 +670,25 @@ main {
 }
 .copy {
   position: absolute;
-  top: 0;
-  right: 0;
-  padding: var(--s2) var(--s3);
-  border: 0;
-  background: var(--ink);
-  color: var(--phosphor-dim);
-  font: 500 0.6875rem var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  top: var(--s2);
+  right: var(--s2);
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--code-line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--muted);
+  font: 500 0.75rem var(--mono);
   cursor: pointer;
   opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
 }
 .code:hover .copy,
 .copy:focus-visible {
   opacity: 1;
 }
 .copy:hover {
-  color: var(--phosphor);
+  color: var(--signal);
+  border-color: var(--rule);
 }
 @media (hover: none) {
   .copy {

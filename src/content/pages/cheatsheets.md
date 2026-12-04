@@ -401,6 +401,68 @@ echo "$IP $DOMAIN dc.$DOMAIN" | sudo tee -a /etc/hosts
 export USER=someone PASS='Passw0rd!'
 ```
 
+### AD: the toolbox
+
+Most AD work is the same dozen tools. Knowing *which one answers which question* matters more than memorising flags.
+
+**From Linux (your attack box)**
+
+| Tool | What it answers | Needs creds? |
+| --- | --- | --- |
+| `nxc` (NetExec) | Swiss-army knife: does this login work, on which hosts, with what access (SMB, LDAP, WinRM, MSSQL, RDP)? Modules add extra checks with `-M`. | no / yes |
+| `enum4linux-ng` | One-shot SMB/RPC summary: domain name, users, groups, shares, password policy. | no |
+| `rpcclient` | Ask the DC directly over RPC (`enumdomusers`, `querydominfo`) when null sessions are allowed. | no / yes |
+| `smbmap` | Which shares can I read or write, and what is inside them (`-r` recursive)? | no / yes |
+| `kerbrute` | Which usernames exist, checked via Kerberos without a login attempt. | no |
+| `ldapsearch` / Apache Directory Studio | Raw LDAP: read any attribute (`description`, `info`, `memberOf`). Directory Studio is the GUI version. | yes |
+| `ldapdomaindump` | Dumps users, groups, computers and policy into HTML/JSON you can grep. | yes |
+| impacket suite | `GetNPUsers`, `GetUserSPNs`, `lookupsid`, `secretsdump`, `getST`, `psexec` / `wmiexec` / `smbexec`: one script per protocol trick. | mostly yes |
+| `bloodhound-ce-python` | Collects the domain graph for BloodHound from Linux. | yes |
+| `bloodyAD` | Turns BloodHound edges into LDAP changes (passwords, group members, rights). | yes |
+| `certipy` | Finds and abuses AD Certificate Services template mistakes (ESC1–ESC16). | yes |
+| `evil-winrm` | Interactive PowerShell over WinRM, with upload/download built in. | yes |
+| `responder` | Answers broadcast name lookups on the LAN to capture NetNTLM hashes. | no |
+
+**From a Windows foothold (standard)**
+
+Upload them with `evil-winrm`'s built-in `upload` command.
+
+| Tool | What it answers |
+| --- | --- |
+| `SharpHound.exe` | The BloodHound collector, run as the domain user you already are. |
+| PowerView (`PowerView.ps1`) | PowerShell AD queries: `Get-DomainUser`, `Get-DomainGroup`, `Find-InterestingDomainAcl`. |
+| `Rubeus.exe` | Kerberos from Windows: roasting, ticket requests, ticket inspection. |
+| `mimikatz.exe` | Reads credentials and tickets out of memory once you are local admin. |
+| `winPEAS.exe` | Local privesc checks, see [Privesc: Windows](#privesc-windows). |
+
+- Defender usually eats the Windows tools on sight. On HTB that is often off; in CPTS / OSCP labs expect to need the Linux route.
+
+### AD: enumerate the domain
+
+**Ask:** What is the domain called? What is the password policy (lockout threshold!)? Who are the users, and does any `description` or `info` field hold a password? Which shares can I read now that I have a user?
+
+```bash
+enum4linux-ng -A $IP
+rpcclient -U '' -N $IP -c 'querydominfo; enumdomusers'
+nxc smb $IP -u $USER -p "$PASS" --pass-pol
+nxc ldap $IP -u $USER -p "$PASS" --users
+nxc ldap $IP -u $USER -p "$PASS" -M get-desc-users
+nxc smb $IP -u $USER -p "$PASS" -M spider_plus
+smbmap -H $IP -u $USER -p "$PASS" -r --depth 3
+ldapdomaindump -u "$DOMAIN\\$USER" -p "$PASS" -o ldd/ $IP
+impacket-lookupsid "$DOMAIN/$USER:$PASS@$IP"
+```
+
+- `enum4linux-ng -A` runs every check; read the **password policy** and **domain SID** lines first.
+- `rpcclient -U '' -N` empty user, no password · `-c` run these commands and exit.
+- `--pass-pol` lockout threshold and window: know it *before* any spray.
+- `--users` lists users with their `description` · `-M get-desc-users` prints only the ones that have one (passwords hide there).
+- `-M spider_plus` lists every readable file on every share into a JSON file · `smbmap -r --depth 3` does the same by hand.
+- `ldapdomaindump -o ldd/` writes `domain_users.html` etc.; open it in a browser or `grep -i pass ldd/*.json`.
+- `lookupsid` brute-forces RIDs to list users and groups, even when `--users` is filtered. **(standard)** for all of the above.
+
+*Seen in:* [Support](/writeups/machines/support/) (the `support` user's password sat in its LDAP `info` attribute; I found it with Apache Directory Studio).
+
 ### AD: no credentials
 
 **Ask:** Null or guest access? Can I build a user list? Does any account skip Kerberos pre-auth? Am I on an internal network where Responder works?
