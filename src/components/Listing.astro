@@ -11,18 +11,26 @@ const total = groups.reduce((n, g) => n + g.entries.length, 0);
 const titled = groups.length > 1;
 ---
 
-<form class="grep" role="search" hidden>
-  <label for="q">$ grep -ril</label>
+<form class="grep" role="search" aria-label="Filter writeups" hidden>
+  <label for="q"><span aria-hidden="true">$ grep -ril</span><span class="sr-only">Filter writeups</span></label>
   <input
     id="q"
     type="search"
-    placeholder="box, category, difficulty, technique"
+    placeholder="pattern"
     autocomplete="off"
     spellcheck="false"
-    aria-describedby="count"
+    aria-describedby="q-hint count"
   />
   <output id="count" for="q" aria-live="polite" data-total={total}>{total} files</output>
+  <p class="grep-hint" id="q-hint">
+    Matches box name, OS, difficulty or technique. <kbd>/</kbd> to search, <kbd>Esc</kbd> to clear.
+  </p>
 </form>
+
+<div class="no-match" hidden>
+  <p><code>grep: no writeup matches "<span class="no-match-q"></span>"</code></p>
+  <button type="button" class="clear-search">Clear search</button>
+</div>
 
 {
   total === 0 ? (
@@ -52,6 +60,8 @@ const titled = groups.length > 1;
   const count = document.querySelector<HTMLOutputElement>('#count');
   const cards = [...document.querySelectorAll<HTMLElement>('.card')];
   const groups = [...document.querySelectorAll<HTMLElement>('.group')];
+  const noMatch = document.querySelector<HTMLElement>('.no-match');
+  const noMatchQ = document.querySelector<HTMLElement>('.no-match-q');
 
   if (form && input && count && cards.length > 0) {
     form.hidden = false;
@@ -67,7 +77,24 @@ const titled = groups.length > 1;
         if (match) shown++;
       }
       for (const g of groups) g.hidden = !g.querySelector('.card:not([hidden])');
-      count.textContent = terms.length ? `${shown} of ${cards.length} match` : `${cards.length} files`;
+      count.textContent = !terms.length
+        ? `${cards.length} files`
+        : shown
+          ? `${shown} of ${cards.length} ${shown === 1 ? 'matches' : 'match'}`
+          : 'no matches';
+      if (noMatch && noMatchQ) {
+        noMatch.hidden = !(terms.length && !shown);
+        noMatchQ.textContent = input.value.trim();
+      }
+    });
+
+    const clear = () => {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    };
+    document.querySelector('.clear-search')?.addEventListener('click', () => {
+      clear();
+      input.focus();
     });
 
     // "/" jumps to the filter, like less and vim
@@ -76,8 +103,7 @@ const titled = groups.length > 1;
         e.preventDefault();
         input.focus();
       } else if (e.key === 'Escape' && document.activeElement === input) {
-        input.value = '';
-        input.dispatchEvent(new Event('input'));
+        clear();
         input.blur();
       }
     });

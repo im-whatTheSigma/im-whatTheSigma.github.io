@@ -10,6 +10,16 @@
     py: 'python', js: 'javascript', ts: 'typescript', ps1: 'powershell', plaintext: 'text', txt: 'text',
   };
 
+  // one shared live region, so screen readers hear "Copied" / "Copy failed"
+  const live = document.createElement('p');
+  live.className = 'sr-only';
+  live.setAttribute('role', 'status');
+  document.body.append(live);
+  const say = (msg: string) => {
+    live.textContent = '';
+    setTimeout(() => (live.textContent = msg), 50);
+  };
+
   for (const pre of document.querySelectorAll<HTMLElement>('.prose pre')) {
     const wrap = document.createElement('div');
     wrap.className = 'code';
@@ -35,11 +45,23 @@
     btn.type = 'button';
     btn.className = 'copy';
     btn.textContent = 'copy';
-    btn.setAttribute('aria-label', 'Copy code');
+    btn.setAttribute('aria-label', lang.textContent ? `Copy ${lang.textContent} code` : 'Copy code');
+    let timer = 0;
     btn.addEventListener('click', async () => {
-      await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ''));
-      btn.textContent = 'copied';
-      setTimeout(() => (btn.textContent = 'copy'), 1200);
+      let ok = true;
+      try {
+        await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ''));
+      } catch {
+        ok = false;
+      }
+      btn.textContent = ok ? 'copied' : 'copy failed';
+      btn.classList.toggle('failed', !ok);
+      say(ok ? 'Copied' : 'Copy failed. Select the code and copy it by hand.');
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        btn.textContent = 'copy';
+        btn.classList.remove('failed');
+      }, ok ? 1200 : 2500);
     });
     bar.append(btn);
   }

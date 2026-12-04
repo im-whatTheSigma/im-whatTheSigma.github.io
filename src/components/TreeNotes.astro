@@ -44,18 +44,22 @@
         level = 3;
 
       if (level) {
-        const title = child.textContent?.trim() ?? '';
+        const full = child.textContent?.trim() ?? '';
+        const id = child.id || `n-${slug(full)}`; // ids come from the full text, so old links keep working
+        while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
+        const parent = stack[stack.length - 1];
+        // "AD: RBCD" under "Active Directory" shows as "RBCD": the parent already says it
+        const initials = parent?.title.split(/\s+/).map((w) => w[0]).join('').toUpperCase();
+        const rest = initials && full.startsWith(`${initials}: `) ? full.slice(initials.length + 2) : '';
+        const title = rest ? rest[0].toUpperCase() + rest.slice(1) : full;
         let heading: HTMLElement = child;
         if (level === 3) {
           // promote the bold paragraph to a small heading so it reads as a block title
           heading = document.createElement('h4');
-          heading.textContent = title;
         }
-        const id = child.id || `n-${slug(title)}`;
+        if (level === 3 || title !== full) heading.textContent = title;
         heading.id = id;
         const node = makeNode(level, heading, title, id);
-        while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
-        const parent = stack[stack.length - 1];
         (parent ? parent.children : roots).push(node);
         (parent ? parent.body : prose).append(node.el);
         stack.push(node);

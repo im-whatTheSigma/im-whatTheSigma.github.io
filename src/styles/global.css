@@ -107,8 +107,9 @@ main {
 
 .masthead {
   display: flex;
+  flex-wrap: wrap; /* the menu drops under the name instead of running off a phone screen */
   align-items: baseline;
-  gap: var(--s6);
+  gap: var(--s3) var(--s6);
   padding-block: var(--s6);
 }
 
@@ -120,7 +121,8 @@ main {
 
 .masthead nav {
   display: flex;
-  gap: var(--s5);
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
   font-family: var(--display);
   font-size: 1rem;
   line-height: 1.2;
@@ -254,6 +256,59 @@ main {
   color: var(--muted);
   white-space: nowrap;
 }
+.grep-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.grep-hint kbd {
+  padding: 0 0.35em;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  font: inherit;
+}
+
+/* shown in place of the cards when the filter matches nothing */
+.no-match {
+  margin-bottom: var(--s8);
+  padding-block: var(--s7);
+  text-align: center;
+  font: 400 0.875rem var(--mono);
+  color: var(--muted);
+}
+.no-match p {
+  margin: 0 0 var(--s4);
+  overflow-wrap: anywhere;
+}
+.no-match code {
+  font: inherit;
+}
+.clear-search {
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: 500 0.8125rem var(--mono);
+  cursor: pointer;
+}
+.clear-search:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+/* text for screen readers only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .cards {
   display: grid;
@@ -317,7 +372,8 @@ main {
   gap: var(--s1);
   min-height: 11rem;
   padding: var(--s5);
-  background: var(--ink);
+  border-radius: var(--radius);
+  background: #262b26; /* a step softer than the ink, so the title below wins the eye */
   color: var(--phosphor);
   font: 400 clamp(0.95rem, 1.5vw, 1.2rem) / 1.35 var(--mono);
   text-align: left;
@@ -655,6 +711,54 @@ main {
   font-size: 1rem;
   text-underline-offset: 4px;
 }
+/* end of a post: back to the list on the left, back to the top on the right */
+.post-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+  max-width: var(--measure);
+  margin: var(--s6) auto 0;
+}
+.post-foot .back {
+  margin: 0;
+}
+.to-top {
+  font-family: var(--display);
+  font-size: 1rem;
+  color: var(--muted);
+  text-underline-offset: 4px;
+}
+.to-top:hover {
+  color: var(--signal);
+}
+
+/* "On this page": the post's sections as one wrapping row of links */
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2) var(--s4);
+  max-width: var(--measure);
+  margin: calc(-1 * var(--s5)) auto var(--s7);
+  font: 400 0.8125rem / 1.5 var(--mono);
+}
+.toc-label {
+  color: var(--muted);
+}
+.toc ul {
+  display: contents;
+  list-style: none;
+}
+.toc a {
+  color: var(--ink);
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.toc a:hover {
+  color: var(--signal);
+  text-decoration-color: currentColor;
+}
 .back:hover {
   color: var(--signal);
 }
@@ -721,6 +825,9 @@ main {
 .copy:focus-visible {
   color: var(--code-text);
   border-color: #3c3c3c;
+}
+.copy.failed {
+  color: #f48771; /* VS Code's error red */
 }
 /* ---------- section navigation ---------- */
 
@@ -838,7 +945,11 @@ main {
     font-size: 1.1rem;
   }
   .masthead {
-    gap: var(--s5);
+    gap: var(--s4) var(--s5);
+  }
+  .masthead nav {
+    width: 100%;
+    gap: var(--s2) var(--s4);
   }
   .hello {
     padding-block: var(--s7) var(--s8);

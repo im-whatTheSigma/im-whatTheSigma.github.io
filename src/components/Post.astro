@@ -12,7 +12,9 @@ interface Props {
 }
 const { entry, back } = Astro.props;
 const { title, date, tags, summary } = entry.data;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+// a short "On this page" row once a post has three or more sections
+const toc = headings.filter((h) => h.depth === 2);
 
 const cats = labels(entry);
 const bytes = [...new TextEncoder().encode(title)];
@@ -33,6 +35,21 @@ const dump = bytes.map((b) => b.toString(16).padStart(2, '0')).join(' ');
       {date && <time datetime={isoDate(date)}>{isoDate(date)}</time>}
     </div>
 
+    {
+      toc.length >= 3 && (
+        <nav class="toc" aria-label="On this page">
+          <span class="toc-label">On this page</span>
+          <ul>
+            {toc.map((h) => (
+              <li>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
     <div class="prose">
       <Content />
     </div>
@@ -46,7 +63,10 @@ const dump = bytes.map((b) => b.toString(16).padStart(2, '0')).join(' ');
         </ul>
       )
     }
-    <a class="back" href={back.href}>&larr; {back.label}</a>
+    <div class="post-foot">
+      <a class="back" href={back.href}>&larr; {back.label}</a>
+      <a class="to-top" href="#main">Back to top &uarr;</a>
+    </div>
   </article>
   <CopyCode />
 </Base>
