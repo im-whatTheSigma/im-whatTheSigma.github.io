@@ -1,0 +1,6 @@
+{
+  "machines/spindle": {
+    "publish": false,
+    "summary": "A Langflow RCE (CVE-2026-9198) gives a shell in a container, and a LiteLLM 1.83.3 command injection through its MCP connection-test endpoint (CVE-2026-42271) escapes to the host; root is still in progress."
+  }
+}
