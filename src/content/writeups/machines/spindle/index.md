@@ -2,19 +2,20 @@
 title: "Spindle"
 platform: "HTB"
 difficulty: "Easy"
-tags: []
+os: "Linux"
+date: 2026-12-07
+summary: "A Langflow 1.10.0 RCE (CVE-2026-9198) lands in a container, the LiteLLM key in its environment plus a command injection in LiteLLM 1.83.3's MCP connection test (CVE-2026-42271) escapes to the host, and a root-run ONNX model loader that dlopen()s custom-op libraries from a litellm-writable package directory gives root."
+tags: ["langflow","cve-2026-9198","litellm","cve-2026-42271","container-escape","onnxruntime","library-injection"]
 order: 9
-draft: true
-pending: true
-autosync: true
-sourceHash: "aae153e383b15fbd"
 ---
 
 ## User Flag
 - Recon:
     - ![image](./img-01.png)
+      <span class="caption">Only SSH and nginx are open, and port 80 redirects to spindle.htb, so it's a web box.</span>
 - Visiting the web:
     - ![image](./img-02.png)
+      <span class="caption">The site is a Langflow workspace with three Spindle flows, reachable without logging in.</span>
 - We are greeted with the `LangFlow` system, so let's straight up check for the version and find CVEs
     - ![image](./img-03.png)
 - Of course there is a RCE CVE (2026-9198) and a POC for this: https://www.exploit-db.com/exploits/52675
@@ -23,6 +24,7 @@ sourceHash: "aae153e383b15fbd"
     - ![image](./img-04.png)
 - Let's do lateral mvmt now:
     - ![image](./img-05.png)
+      <span class="caption">Langflow keeps its secret_key in ~/.cache/langflow, readable by our shell user.</span>
 - Found a secret key that might be useful later, also with `env`
     - ![image](./img-06.png)
 - In this env, we see that the `OPENAI_API_BASE` is `172.17.0.1:4000`, I tried to do port forward but literally no tools can be used on the target, and no egress too.
@@ -47,6 +49,7 @@ curl -s -X POST http://172.17.0.1:4000/mcp-rest/test/connection \
 - We see a docker.socks, know that docker daemon runs as root, so if we can talk to this socket and tell it to make a container and mount the host's `/` in it we can have root
 - But connection failed
     - ![image](./img-11.png)
+      <span class="caption">litellm can't talk to /var/run/docker.sock (permission denied), so the Docker socket route is closed.</span>
 - `sudo -l` fails
 - `find / -perm -4000 -type f 2>/dev/null`
     - ![image](./img-12.png)
@@ -151,3 +154,18 @@ void boom(void) {
     - `sudo -i` and we are root.
 
 - ![image](./img-16.png)
+
+## Remediation
+
+- **Patch Langflow and don't expose it open.** The foothold was RCE in Langflow 1.10.0 ([CVE-2026-9198](https://nvd.nist.gov/vuln/detail/CVE-2026-9198)) with a public PoC. Upgrade as soon as a fixed release is out, and don't run it internet-facing with `LANGFLOW_AUTO_LOGIN=true` / `LANGFLOW_SKIP_AUTH_AUTO_LOGIN=true` — that's basically handing out a code-execution UI. Put it behind real auth (or a VPN) and keep it off port 80 on the public interface.
+- **Don't hand containers powerful keys in env.** The Langflow container had `OPENAI_API_KEY` set to a key the LiteLLM proxy accepted for its MCP admin endpoints, and `env` showed it to anyone with a shell. Give each app a scoped LiteLLM virtual key limited to the models it needs (never the master/admin key), and load secrets from a secrets manager or mounted file readable only by the app user.
+- **Patch LiteLLM and lock down its MCP test endpoints.** LiteLLM 1.83.3's `/mcp-rest/test/connection` accepted a `stdio` transport with an arbitrary `command`, so the key turned into command execution on the host ([CVE-2026-42271](https://nvd.nist.gov/vuln/detail/CVE-2026-42271)). Upgrade, restrict who can call the MCP management routes, and don't bind the proxy on the Docker bridge (`172.17.0.1`) where every container can reach it; if it has to be shared, run it in its own container as a non-root user so a bug there isn't a host escape.
+- **Never let a root job load code from a user-writable directory.** The root model loader read `manifest.json` from `/var/lib/spindle/models/current` (owned by `litellm`, mode `rwxrwx---`) and passed every `custom_ops` entry to `register_custom_ops_library()`, which `dlopen()`s it — so dropping a `.so` with a constructor and listing it in the manifest ran code as root. The `inside()` path check only stops path escapes, not untrusted files inside the package. Make the model directory root-owned and read-only to everyone else, drop custom-op support if you don't need it (or allowlist libraries by hash), and run the loader as an unprivileged user.
+- **Keep SUID binaries up to date or drop the bit.** Not used here, but `/usr/bin/ntfs-3g` was SUID root and in the vulnerable range for a heap overflow advisory. If nobody needs to mount NTFS as a normal user, remove the SUID bit; otherwise patch it.
+
+### References
+
+- [CVE-2026-9198 — Langflow RCE (NVD)](https://nvd.nist.gov/vuln/detail/CVE-2026-9198)
+- [CVE-2026-42271 — LiteLLM MCP command injection (NVD)](https://nvd.nist.gov/vuln/detail/CVE-2026-42271)
+- [ONNX Runtime — Custom operators](https://onnxruntime.ai/docs/reference/operators/add-custom-op.html)
+- [OWASP — Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)

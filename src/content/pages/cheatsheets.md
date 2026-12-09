@@ -186,9 +186,12 @@ searchsploit -m php/webapps/52031.php
 | Page footer | [Layover](/writeups/machines/layover/) (Craft CMS 5.9.8) |
 | About / Help dialog | [Enigma](/writeups/machines/enigma/), [Helix](/writeups/machines/helix/) (NiFi 1.21.0) |
 | `/api/version` | [Cohort](/writeups/machines/cohort/) (marimo 0.20.4) |
+| Account / profile menu | [Spindle](/writeups/machines/spindle/) (Langflow 1.10.0 → CVE-2026-9198) |
+| `/openapi.json` (`info.version`) of an internal API | [Spindle](/writeups/machines/spindle/) (LiteLLM 1.83.3 → CVE-2026-42271) |
 | Response headers / page source | [Reactor](/writeups/machines/reactor/) (Next.js 15.0.3) |
 | `searchsploit` | [Connected](/writeups/machines/connected/) (FreePBX) |
 | `dpkg -l` on the box | [Cohort](/writeups/machines/cohort/) (a held-back PackageKit) |
+| `--version` of an odd SUID binary | [Spindle](/writeups/machines/spindle/) (old `ntfs-3g` with a GitHub advisory; a dead end there) |
 
 ## Foothold
 
@@ -261,7 +264,7 @@ grep -E 'sh$' /etc/passwd
 - `env` shows environment variables (apps love putting passwords there).
 - Users with a real shell (`sh$`) are the accounts worth targeting.
 
-*Seen in:* [Orion](/writeups/machines/orion/), [Nexus](/writeups/machines/nexus/), [TwoMillion](/writeups/machines/twomillion/) (`.env`), [Silentium](/writeups/machines/silentium/) (`env`), [DoubleTake](/writeups/machines/doubletake/) (Firefox `logins.json`).
+*Seen in:* [Orion](/writeups/machines/orion/), [Nexus](/writeups/machines/nexus/), [TwoMillion](/writeups/machines/twomillion/) (`.env`), [Silentium](/writeups/machines/silentium/) (`env`), [Spindle](/writeups/machines/spindle/) (`env` held an API key and the internal LiteLLM URL), [DoubleTake](/writeups/machines/doubletake/) (Firefox `logins.json`).
 
 **Crack hashes**
 
@@ -342,6 +345,8 @@ dpkg -l | grep '^hi'
 | A root service on localhost | forward it and attack it | [Reactor](/writeups/machines/reactor/), [Orion](/writeups/machines/orion/), [Silentium](/writeups/machines/silentium/), [DevHub](/writeups/machines/devhub/) |
 | An old kernel or held package | look up its CVE | [TwoMillion](/writeups/machines/twomillion/), [Cohort](/writeups/machines/cohort/) |
 | `docker` group or a container with host mounts | write into the host through the mount | [TakeOff](/writeups/machines/takeoff/), [DoubleTake](/writeups/machines/doubletake/) |
+| A container whose `env` points at an API on the Docker gateway (`172.17.0.1`) | `curl` it from inside, get its version; a bug in that service runs on the host | [Spindle](/writeups/machines/spindle/) (LiteLLM, CVE-2026-42271) |
+| A root job that loads plugins / models from a directory you can write | drop a shared library it will `dlopen()` (here ONNX Runtime custom ops listed in `manifest.json`) | [Spindle](/writeups/machines/spindle/) |
 
 **Once something runs your command as root**
 
@@ -352,7 +357,14 @@ cp /bin/bash /tmp/rootbash; chmod u+s /tmp/rootbash
 
 - `chmod u+s` sets SUID so the copy runs as its owner (root) · `-p` tells bash to keep those privileges.
 
-*Seen in:* [DutyBound](/writeups/machines/dutybound/), [Reactor](/writeups/machines/reactor/), [TakeOff](/writeups/machines/takeoff/).
+```bash
+echo 'youruser ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/pwn && chmod 440 /etc/sudoers.d/pwn
+sudo -i
+```
+
+- The sudoers route, for when a SUID copy misbehaves: a drop-in rule letting `youruser` run anything as anyone with no password · `chmod 440` because sudo ignores drop-ins with loose permissions · `sudo -i` opens a root login shell.
+
+*Seen in:* [DutyBound](/writeups/machines/dutybound/), [Reactor](/writeups/machines/reactor/), [TakeOff](/writeups/machines/takeoff/), [Spindle](/writeups/machines/spindle/) (sudoers route).
 
 ## Privesc: Windows
 
