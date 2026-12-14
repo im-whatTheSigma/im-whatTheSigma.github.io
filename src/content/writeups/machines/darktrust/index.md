@@ -120,6 +120,8 @@ if __name__ == "__main__":
             - Trigger it: `systeminfo | Out-Null`
 - ![image](./img-13.png)
 - See that we have this many privileges!
+    - Wait, look at `whoami` though: it's `nt authority\network service`, not SYSTEM. The DLL gets loaded by a Windows service running as NETWORK SERVICE, so it was never a root shell. That's also why the "add sarah to administrators" DLL failed: NETWORK SERVICE can't touch the admins group either.
+    - Lesson: always `whoami` the second a callback lands, don't assume it's SYSTEM
 - Because we have `SeImpersonatePrivilege`, so godpotato is in play.
     - on kali first get `wget https://github.com/BeichenDream/GodPotato/releases/latest/download/GodPotato-NET4.exe`
     - Go to `C:\Users\Public`
