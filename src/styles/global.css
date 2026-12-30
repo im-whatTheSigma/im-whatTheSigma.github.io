@@ -880,6 +880,116 @@ main {
   text-underline-offset: 4px;
 }
 
+/* machines: `ls` (cards) or `ls -l` (table) */
+.views {
+  display: flex;
+  justify-content: center;
+  gap: var(--s4);
+  margin-top: var(--s4);
+  font: 400 0.8125rem var(--mono);
+}
+.views a {
+  padding: var(--s1) 0;
+  border-bottom: 1px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+.views a:hover {
+  color: var(--signal);
+}
+.views a[aria-current='page'] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+.views code {
+  font: inherit;
+}
+
+.boxes-wrap {
+  margin-bottom: var(--s8);
+}
+.boxes {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--ink);
+  font: 400 0.8125rem / 1.45 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.boxes th,
+.boxes td {
+  padding: var(--s3) var(--s5) var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: baseline;
+}
+.boxes th:last-child,
+.boxes td:last-child {
+  padding-right: 0;
+  white-space: nowrap;
+}
+.boxes thead th {
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.boxes thead th[aria-sort] {
+  color: var(--ink);
+}
+.boxes thead button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.boxes thead button:hover {
+  color: var(--signal);
+}
+.boxes th[aria-sort='descending'] button::after {
+  content: ' ↓';
+}
+.boxes th[aria-sort='ascending'] button::after {
+  content: ' ↑';
+}
+.boxes tbody th {
+  font: 700 1.0625rem / 1.25 var(--display);
+}
+.boxes tbody th a {
+  text-decoration: none;
+}
+.boxes tbody th a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.boxes td.col-tags,
+.row-tags {
+  color: var(--muted);
+}
+.boxes tr[hidden] {
+  display: none;
+}
+.row-tags,
+.row-os {
+  display: none;
+}
+
+@media (max-width: 36rem) {
+  /* on a phone the OS joins the techniques under the name, so the date keeps its column */
+  .boxes .col-os {
+    display: none;
+  }
+  .row-os {
+    display: block;
+    margin-top: var(--s1);
+    font: 500 0.75rem / 1.45 var(--mono);
+  }
+  .row-os + .row-tags {
+    margin-top: 0;
+  }
+}
+
 /* home: the site as a directory listing */
 .dirs {
   margin-bottom: var(--s9);
@@ -917,6 +1027,19 @@ main {
 /* ---------- small screens ---------- */
 
 @media (max-width: 48rem) {
+  /* the techniques move under the box name instead of taking a column */
+  .boxes .col-tags {
+    display: none;
+  }
+  .row-tags {
+    display: block;
+    margin-top: var(--s1);
+    font: 400 0.75rem / 1.45 var(--mono);
+  }
+  .boxes th,
+  .boxes td {
+    padding-right: var(--s3);
+  }
   .dirs a {
     grid-template-columns: 1fr auto;
     gap: var(--s1) var(--s4);
@@ -1161,4 +1284,8 @@ main {
   .prose details.node > summary::before {
     transition: none;
   }
+}
+
+.nowrap {
+  white-space: nowrap;
 }

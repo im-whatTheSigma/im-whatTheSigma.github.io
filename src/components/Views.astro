@@ -1,0 +1,18 @@
+---
+// Switch between the machines as cards (`ls`) and as a table (`ls -l`).
+import { href } from '../site';
+
+interface Props {
+  current: 'cards' | 'table';
+}
+const { current } = Astro.props;
+---
+
+<nav class="views" aria-label="View">
+  <a href={href('/writeups/machines/')} aria-current={current === 'cards' ? 'page' : undefined}>
+    <code>ls</code><span class="sr-only"> (cards)</span>
+  </a>
+  <a href={href('/writeups/machines/ls-l/')} aria-current={current === 'table' ? 'page' : undefined}>
+    <code>ls -l</code><span class="sr-only"> (table)</span>
+  </a>
+</nav>

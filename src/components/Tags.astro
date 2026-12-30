@@ -1,0 +1,11 @@
+---
+// Technique tags as a comma list; each tag stays on one line ("cve-2026-142748" never splits).
+interface Props {
+  list: string[];
+}
+const { list } = Astro.props;
+---
+
+{list.map((t, i) => (
+  <><span class="nowrap">{t}</span>{i < list.length - 1 ? ', ' : ''}</>
+))}

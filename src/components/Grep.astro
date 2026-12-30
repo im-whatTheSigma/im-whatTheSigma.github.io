@@ -1,0 +1,86 @@
+---
+// The `$ grep -ril` filter. It hides every [data-hay] element on the page whose text doesn't
+// contain all the typed words, and any .group left with nothing visible. Used by the card
+// listings and by the machines table.
+interface Props {
+  total: number;
+}
+const { total } = Astro.props;
+---
+
+<form class="grep" role="search" aria-label="Filter writeups" hidden>
+  <label for="q"><span aria-hidden="true">$ grep -ril</span><span class="sr-only">Filter writeups</span></label>
+  <input
+    id="q"
+    type="search"
+    placeholder="pattern"
+    autocomplete="off"
+    spellcheck="false"
+    aria-describedby="q-hint count"
+  />
+  <output id="count" for="q" aria-live="polite" data-total={total}>{total} files</output>
+  <p class="grep-hint" id="q-hint">
+    Matches box name, OS, difficulty or technique. <kbd>/</kbd> to search, <kbd>Esc</kbd> to clear.
+  </p>
+</form>
+
+<div class="no-match" hidden>
+  <p><code>grep: no writeup matches "<span class="no-match-q"></span>"</code></p>
+  <button type="button" class="clear-search">Clear search</button>
+</div>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.grep');
+  const input = document.querySelector<HTMLInputElement>('#q');
+  const count = document.querySelector<HTMLOutputElement>('#count');
+  const items = [...document.querySelectorAll<HTMLElement>('[data-hay]')];
+  const groups = [...document.querySelectorAll<HTMLElement>('.group')];
+  const noMatch = document.querySelector<HTMLElement>('.no-match');
+  const noMatchQ = document.querySelector<HTMLElement>('.no-match-q');
+
+  if (form && input && count && items.length > 0) {
+    form.hidden = false;
+    form.addEventListener('submit', (e) => e.preventDefault());
+
+    input.addEventListener('input', () => {
+      const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const item of items) {
+        const hay = item.dataset.hay ?? '';
+        const match = terms.every((t) => hay.includes(t));
+        item.hidden = !match;
+        if (match) shown++;
+      }
+      for (const g of groups) g.hidden = !g.querySelector('[data-hay]:not([hidden])');
+      count.textContent = !terms.length
+        ? `${items.length} files`
+        : shown
+          ? `${shown} of ${items.length} ${shown === 1 ? 'matches' : 'match'}`
+          : 'no matches';
+      if (noMatch && noMatchQ) {
+        noMatch.hidden = !(terms.length && !shown);
+        noMatchQ.textContent = input.value.trim();
+      }
+    });
+
+    const clear = () => {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    };
+    document.querySelector('.clear-search')?.addEventListener('click', () => {
+      clear();
+      input.focus();
+    });
+
+    // "/" jumps to the filter, like less and vim
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== input) {
+        e.preventDefault();
+        input.focus();
+      } else if (e.key === 'Escape' && document.activeElement === input) {
+        clear();
+        input.blur();
+      }
+    });
+  }
+</script>

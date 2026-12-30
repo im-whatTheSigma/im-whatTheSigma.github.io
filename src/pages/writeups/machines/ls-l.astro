@@ -1,0 +1,130 @@
+---
+// Every finished machine as one table, like `ls -l` next to the card view's `ls`.
+import Base from '../../../layouts/Base.astro';
+import Grep from '../../../components/Grep.astro';
+import Views from '../../../components/Views.astro';
+import { href } from '../../../site';
+import { getWriteups } from '../../../writeups';
+import Tags from '../../../components/Tags.astro';
+
+const machines = await getWriteups('machines');
+
+const DIFF = ['very easy', 'easy', 'medium', 'hard', 'insane'];
+const rank = (d?: string) => {
+  const i = DIFF.indexOf((d ?? '').toLowerCase());
+  return i < 0 ? 99 : i;
+};
+const iso = (d?: Date) => (d ? d.toISOString().slice(0, 10) : '');
+
+const rows = machines.map((e) => {
+  const { title, os, difficulty, tags, date, summary } = e.data;
+  return {
+    url: href(`/writeups/${e.id}/`),
+    title,
+    os: os ?? '',
+    difficulty: difficulty ?? '',
+    tags,
+    date: iso(date),
+    hay: [title, os, difficulty, ...tags, summary ?? ''].join(' ').toLowerCase(),
+    rank: rank(difficulty),
+  };
+});
+---
+
+<Base title="Machines (table)" description="Every finished machine in one table: OS, difficulty, techniques and when I solved it.">
+  <header class="index-head">
+    <p class="cats"><a href={href('/writeups/')}>Writeups</a></p>
+    <h1>Machines</h1>
+    <Views current="table" />
+  </header>
+
+  <Grep total={rows.length} />
+
+  {
+    rows.length === 0 ? (
+      <p class="empty">ls: nothing here yet</p>
+    ) : (
+      <div class="boxes-wrap">
+        <table class="boxes">
+          <caption class="sr-only">
+            Finished machines. Sorted by solved date, newest first; the column buttons change the order.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" data-sort="name">box</th>
+              <th scope="col" data-sort="os" class="col-os">os</th>
+              <th scope="col" data-sort="rank">difficulty</th>
+              <th scope="col" class="col-tags">techniques</th>
+              <th scope="col" data-sort="date" aria-sort="descending">solved</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                data-hay={r.hay}
+                data-name={r.title.toLowerCase()}
+                data-os={r.os.toLowerCase()}
+                data-rank={r.rank}
+                data-date={r.date}
+              >
+                <th scope="row">
+                  <a href={r.url}>{r.title}</a>
+                  {r.os && <span class="row-os">{r.os}</span>}
+                  {r.tags.length > 0 && <span class="row-tags"><Tags list={r.tags} /></span>}
+                </th>
+                <td class="col-os">{r.os || '—'}</td>
+                <td>{r.difficulty || '—'}</td>
+                <td class="col-tags"><Tags list={r.tags} /></td>
+                <td>{r.date ? <time datetime={r.date}>{r.date}</time> : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</Base>
+
+<script>
+  // Turn the sortable column headers into buttons.
+  const table = document.querySelector<HTMLTableElement>('.boxes');
+  const body = table?.tBodies[0];
+  const heads = [...(table?.querySelectorAll<HTMLTableCellElement>('th[data-sort]') ?? [])];
+
+  if (table && body) {
+    const sortBy = (key: string, dir: 'ascending' | 'descending') => {
+      const sign = dir === 'ascending' ? 1 : -1;
+      const rows = [...body.rows];
+      rows.sort((a, b) => {
+        const x = a.dataset[key] ?? '';
+        const y = b.dataset[key] ?? '';
+        // a box with no date, OS or difficulty stays at the bottom whichever way you sort
+        const none = (v: string) => !v || (key === 'rank' && v === '99');
+        if (none(x) || none(y)) return none(x) === none(y) ? 0 : none(x) ? 1 : -1;
+        const c = key === 'rank' ? Number(x) - Number(y) : x.localeCompare(y);
+        return c * sign || (a.dataset.name ?? '').localeCompare(b.dataset.name ?? '');
+      });
+      body.append(...rows);
+      for (const h of heads) {
+        if (h.dataset.sort === key) h.setAttribute('aria-sort', dir);
+        else h.removeAttribute('aria-sort');
+      }
+    };
+
+    for (const h of heads) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = h.textContent;
+      h.textContent = '';
+      h.append(button);
+      button.addEventListener('click', () => {
+        const key = h.dataset.sort ?? 'name';
+        const now = h.getAttribute('aria-sort');
+        // names and OS start A→Z, difficulty easy→hard, dates newest first; a second click flips it
+        const first = key === 'date' ? 'descending' : 'ascending';
+        const flip = first === 'ascending' ? 'descending' : 'ascending';
+        sortBy(key, now === first ? flip : first);
+      });
+    }
+  }
+</script>
