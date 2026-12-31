@@ -444,6 +444,19 @@ hashcat -m 13400 --username kdbx.hash /usr/share/wordlists/rockyou.txt
 | 13400 | `KeePass` | KeePass | [Obscure](/writeups/challenges/forensics/obscure/) |
 | 10700 | `PDF` | PDF | [Helix](/writeups/machines/helix/) (guessing beat cracking) |
 
+**When the wordlist fails: rules and masks**
+
+```bash
+hashcat -m 0 hash.txt /usr/share/wordlists/rockyou.txt -r /usr/share/hashcat/rules/best64.rule
+hashcat -m 0 hash.txt -a 3 '?u?l?l?l?l?l?d?d'
+hashcat -m 0 hash.txt -a 3 '?d?d?d?d?d?d'
+hashcat -m 0 hash.txt -a 6 /usr/share/wordlists/rockyou.txt '?d?d?d?d'
+```
+
+- Rules (`-r`): when the password is probably based on a real word. This is the usual choice after a plain wordlist fails. `best64.rule` is the quick one; the other rule files are in `/usr/share/hashcat/rules/`.
+- Masks (`-a 3`): when you know the format, such as a password policy, a PIN or a partial password. `?l` lowercase · `?u` uppercase · `?d` digit · `?s` symbol · `?a` any of them. Fixed characters go in as-is (`'Summer?d?d?d?d'`).
+- Both ideas together: `-a 6` adds a mask to the end of each word, such as `rockyou.txt '?d?d?d?d'` for words followed by a year. `-a 7` puts the mask in front instead.
+
 **Crack with John the Ripper**
 
 ```bash
