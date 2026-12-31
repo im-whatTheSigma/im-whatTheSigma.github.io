@@ -427,21 +427,68 @@ Works the same whatever the target runs: everything here happens on Kali.
 
 ```bash
 hashcat -m 3200 hash.txt /usr/share/wordlists/rockyou.txt
-keepass2john vault.kdbx > hash.txt
+hashcat -m 13400 --username kdbx.hash /usr/share/wordlists/rockyou.txt
 ```
 
 - `-m` hash type, then the hash file and the wordlist. `hashcat --identify hash.txt` suggests the mode.
+- `*2john` output starts with `filename:` · hashcat chokes on that prefix, so add `--username` (or cut it off).
 
-| Mode | Hash | Seen in |
-| --- | --- | --- |
-| 0 | MD5 | [Reactor](/writeups/machines/reactor/) (CrackStation was enough) |
-| 1000 | NTLM | — |
-| 3200 | bcrypt `$2*$` | [Enigma](/writeups/machines/enigma/) |
-| 5600 | NetNTLMv2 (Responder) | [Noxious](/writeups/sherlocks/noxious/) |
-| 13100 | Kerberoast TGS | [Campfire-1](/writeups/sherlocks/campfire-1/) (defender side) |
-| 18200 | AS-REP roast | [Campfire-2](/writeups/sherlocks/campfire-2/) (defender side) |
-| 13400 | KeePass | [Obscure](/writeups/challenges/forensics/obscure/) |
-| 10700 | PDF | [Helix](/writeups/machines/helix/) (guessing beat cracking) |
+| hashcat `-m` | john `--format` | Hash | Seen in |
+| --- | --- | --- | --- |
+| 0 | `Raw-MD5` | MD5 | [Reactor](/writeups/machines/reactor/) (CrackStation was enough) |
+| 1000 | `NT` | NTLM | — |
+| 3200 | `bcrypt` | bcrypt `$2*$` | [Enigma](/writeups/machines/enigma/) |
+| 5600 | `netntlmv2` | NetNTLMv2 (Responder) | [Noxious](/writeups/sherlocks/noxious/) |
+| 13100 | `krb5tgs` | Kerberoast TGS | [Campfire-1](/writeups/sherlocks/campfire-1/) (defender side) |
+| 18200 | `krb5asrep` | AS-REP roast | [Campfire-2](/writeups/sherlocks/campfire-2/) (defender side) |
+| 13400 | `KeePass` | KeePass | [Obscure](/writeups/challenges/forensics/obscure/) |
+| 10700 | `PDF` | PDF | [Helix](/writeups/machines/helix/) (guessing beat cracking) |
+
+**Crack with John the Ripper**
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt hash.txt
+john --format=bcrypt --wordlist=/usr/share/wordlists/rockyou.txt hash.txt
+john --wordlist=/usr/share/wordlists/rockyou.txt --rules hash.txt
+john --show hash.txt
+john --list=formats | grep -i md5
+```
+
+- No `--format`: john guesses from the hash, and warns when several formats fit (raw MD5 vs NTLM look the same). Set `--format` from the table above when it does.
+- `--rules` mangles each wordlist entry (capitals, digits on the end, leetspeak) · slower, but catches `Password1`-style passwords rockyou misses.
+- Already cracked = john prints nothing the second time. It's saved in `~/.john/john.pot`; read it with `--show`.
+
+**Files to hashes (`*2john`)**
+
+```bash
+zip2john backup.zip > zip.hash
+rar2john archive.rar > rar.hash
+pdf2john secret.pdf > pdf.hash
+office2john report.docx > office.hash
+keepass2john vault.kdbx > kdbx.hash
+ssh2john id_rsa > ssh.hash
+john --wordlist=/usr/share/wordlists/rockyou.txt zip.hash
+```
+
+- Each tool turns a locked file into a hash line john (or hashcat with `--username`) can crack · then crack it like any other hash.
+- `ssh2john` is for a passphrase-protected private key (`ENCRYPTED` in its header).
+- `command not found`? The script is in `/usr/share/john/` (e.g. `python3 /usr/share/john/ssh2john.py id_rsa`, `perl /usr/share/john/pdf2john.pl secret.pdf`).
+
+*Seen in:* [Obscure](/writeups/challenges/forensics/obscure/) (`keepass2john` on the recovered vault).
+
+**John's single mode (try this first)**
+
+```bash
+unshadow passwd shadow > unshadowed.txt
+john --single unshadowed.txt
+john --single --format=Raw-MD5 users.hash
+```
+
+- Single mode builds its guesses from what's *in the hash file*: the username, the full name (GECOS field) and the home directory, then runs them through its mangling rules. No wordlist, and it finishes in seconds.
+- That's why it's strong: people build passwords from their own name, and rockyou has never heard of your target's name.
+- Example (made up): `/etc/passwd` has `rgonzalez:x:1001:1001:Rosa Gonzalez:/home/rgonzalez:/bin/bash`, and the password is `Gonzalez1`. rockyou won't have it; `--single` tries `Gonzalez` with a digit on the end and gets it right away.
+- `unshadow` glues `passwd` and `shadow` back together so the GECOS field is there · without it single mode only has the username.
+- Hashes from a web-app database? Write them as `username:hash`, one per line, so single mode has a name to work with.
 
 **Try every password everywhere**
 
